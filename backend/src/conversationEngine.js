@@ -72,6 +72,14 @@ function handleMessage(session, text) {
 
 /* ---------- Phase 1: collecting answers to the questions ---------- */
 
+/**
+ * Handle a message while we are still collecting the user's answers
+ * (goal, experience, equipment, days). Uses keyword spotting on the current
+ * question and advances to the next one, or triggers a fallback.
+ * @param {object} session the user's conversation state
+ * @param {string} text the user's message
+ * @returns {string} the bot's reply
+ */
 function handleCollecting(session, text) {
   const step = conversation.steps[session.stepIndex];
   const intent = spotIntent(text, step.intents);
@@ -106,6 +114,13 @@ function handleCollecting(session, text) {
 
 /* ---------- Phase 2: walking through the plan exercise by exercise ---------- */
 
+/**
+ * Handle a message while walking the user through their plan. Understands
+ * pain (swap exercise), progress (give a tip), affirm (next), and deny (stop).
+ * @param {object} session the user's conversation state
+ * @param {string} text the user's message
+ * @returns {string} the bot's reply
+ */
 function handleWalkthrough(session, text) {
   const followup = conversation.followup.intents;
 
@@ -141,6 +156,13 @@ function handleWalkthrough(session, text) {
 
 /* ---------- Phase 3: plan finished ---------- */
 
+/**
+ * Handle a message after the plan is finished. Offers to run through the
+ * plan again if the user agrees.
+ * @param {object} session the user's conversation state
+ * @param {string} text the user's message
+ * @returns {string} the bot's reply
+ */
 function handleDone(session, text) {
   const followup = conversation.followup.intents;
   // Offer to restart the walkthrough if they say yes.
@@ -161,7 +183,11 @@ function summarizePlan(plan) {
   return "Here's your weekly plan:\n" + lines.join('\n');
 }
 
-// Show the current exercise with sets and reps, and ask the user to continue.
+/**
+ * Show the current exercise (name, sets, reps) and ask the user to continue.
+ * @param {object} session the user's conversation state
+ * @returns {string} the formatted exercise prompt
+ */
 function presentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
@@ -170,7 +196,11 @@ function presentExercise(session) {
          `Reply 'yes' when done, or tell me if something hurts.`;
 }
 
-// Move to the next exercise / next day, or finish.
+/**
+ * Move to the next exercise, the next day, or finish the whole plan.
+ * @param {object} session the user's conversation state
+ * @returns {string} the bot's reply for the new position
+ */
 function advanceExercise(session) {
   session.retries = 0;
   const day = session.plan.days[session.dayIndex];
