@@ -1,0 +1,207 @@
+/*
+ * Conversation engine (KEYWORD mode) - the bot's "brain" for Task 1.
+ *
+ * It is a small state machine that:
+ *   1. walks through the questions defined in conversation.json (COLLECTING),
+ *   2. builds a weekly plan once all answers are gathered (PLAN),
+ *   3. walks the user through each exercise one by one (WALKTHROUGH).
+ *
+ * It keeps a per-user `session` object (created in socketHandler.js) so it can
+ * remember the whole conversation history and the answers given so far.
+ */
+
+const conversation = require('./config/conversation.json');
+const { spotIntent } = require('./keywordSpotter');
+const { buildPlan, findAlternative, getRecoveryTips } = require('./workoutPlanner');
+
+// The phases the conversation can be in.
+const PHASE = { COLLECTING: 'collecting', WALKTHROUGH: 'walkthrough', DONE: 'done' };
+
+/**
+ * Create a fresh session. Called on connect and on reset.
+ */
+function createSession() {
+  return {
+    phase: PHASE.COLLECTING,
+    stepIndex: 0,        // which question (in conversation.steps) we're on
+    profile: {},         // collected answers: goal, experience, equipment, days
+    plan: null,          // the built plan
+    dayIndex: 0,         // walkthrough position: current day
+    exIndex: 0,          // walkthrough position: current exercise
+    retries: 0           // consecutive failures, for the hard fallback
+  };
+}
+
+/**
+ * The opening message shown when a user connects.
+ */
+function getGreeting() {
+  return conversation.greeting;
+}
+
+/**
+ * Pick a soft-fallback line (cycles through the list so the bot doesn't repeat).
+ */
+function softFallback(session) {
+  const lines = conversation.fallbacks.soft;
+  const line = lines[session.retries % lines.length];
+  return line;
+}
+
+/**
+ * Main entry point: given the user's text, mutate the session and return the
+ * bot's reply string. socketHandler.js calls this for every user message.
+ */
+function handleMessage(session, text) {
+  if (session.phase === PHASE.COLLECTING) return handleCollecting(session, text);
+  if (session.phase === PHASE.WALKTHROUGH) return handleWalkthrough(session, text);
+  return handleDone(session, text);
+}
+
+/* ---------- Phase 1: collecting answers to the questions ---------- */
+
+function handleCollecting(session, text) {
+  const step = conversation.steps[session.stepIndex];
+  const intent = spotIntent(text, step.intents);
+
+  // No keyword matched -> soft fallback, or hard reset after too many tries.
+  if (intent === null) {
+    session.retries += 1;
+    if (session.retries >= conversation.fallbacks.maxRetries) {
+      Object.assign(session, createSession());           // hard fallback: start over
+      return conversation.fallbacks.hard + '\n\n' + conversation.greeting;
+    }
+    return softFallback(session) + ' ' + step.question;  // re-ask the same question
+  }
+
+  // Good answer: store it, reset the retry counter, advance.
+  session.retries = 0;
+  session.profile[step.id] = intent;
+  session.stepIndex += 1;
+
+  // More questions left -> ask the next one.
+  if (session.stepIndex < conversation.steps.length) {
+    return conversation.steps[session.stepIndex].question;
+  }
+
+  // All questions answered -> build the plan and move into the walkthrough.
+  session.plan = buildPlan(session.profile);
+  session.phase = PHASE.WALKTHROUGH;
+  session.dayIndex = 0;
+  session.exIndex = 0;
+  return summarizePlan(session.plan) + '\n\n' + presentExercise(session);
+}
+
+/* ---------- Phase 2: walking through the plan exercise by exercise ---------- */
+
+function handleWalkthrough(session, text) {
+  const followup = conversation.followup.intents;
+
+  // If the user reports pain, swap the current exercise for an alternative.
+  if (spotIntent(text, { pain: followup.pain })) {
+    return swapCurrentExercise(session);
+  }
+
+  // If the user wants to progress, give a quick progression tip.
+  if (spotIntent(text, { progress: followup.progress })) {
+    return "Nice - to progress, add a little weight or 1-2 reps next time while keeping good form. Ready for the next exercise?";
+  }
+
+  // "yes / next / done" advances to the next exercise.
+  if (spotIntent(text, { affirm: followup.affirm })) {
+    return advanceExercise(session);
+  }
+
+  // "no / stop" ends the walkthrough early.
+  if (spotIntent(text, { deny: followup.deny })) {
+    session.phase = PHASE.DONE;
+    return "No problem - your plan is saved above. " + recoveryLine() + " Just ask if you want to go through it again!";
+  }
+
+  // Unrecognized -> soft fallback (re-show the current exercise).
+  session.retries += 1;
+  if (session.retries >= conversation.fallbacks.maxRetries) {
+    session.retries = 0;
+    return "Let's keep it simple - reply 'yes' when you're ready, or tell me if something hurts. " + presentExercise(session);
+  }
+  return softFallback(session) + ' ' + presentExercise(session);
+}
+
+/* ---------- Phase 3: plan finished ---------- */
+
+function handleDone(session, text) {
+  const followup = conversation.followup.intents;
+  // Offer to restart the walkthrough if they say yes.
+  if (spotIntent(text, { affirm: followup.affirm })) {
+    session.phase = PHASE.WALKTHROUGH;
+    session.dayIndex = 0;
+    session.exIndex = 0;
+    return "Great, let's run through it again!\n\n" + presentExercise(session);
+  }
+  return "Your plan is ready above. Want me to walk you through it again? (yes / no)";
+}
+
+/* ---------- Helpers ---------- */
+
+// One-line overview of the whole week.
+function summarizePlan(plan) {
+  const lines = plan.days.map((d, i) => `Day ${i + 1} - ${d.name}: ${d.exercises.length} exercises`);
+  return "Here's your weekly plan:\n" + lines.join('\n');
+}
+
+// Show the current exercise with sets and reps, and ask the user to continue.
+function presentExercise(session) {
+  const day = session.plan.days[session.dayIndex];
+  const ex = day.exercises[session.exIndex];
+  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length}: ` +
+         `${ex.name}, ${ex.sets} sets x ${ex.reps} reps. ` +
+         `Reply 'yes' when done, or tell me if something hurts.`;
+}
+
+// Move to the next exercise / next day, or finish.
+function advanceExercise(session) {
+  session.retries = 0;
+  const day = session.plan.days[session.dayIndex];
+  session.exIndex += 1;
+
+  // Still more exercises in this day.
+  if (session.exIndex < day.exercises.length) {
+    return "Good work! " + presentExercise(session);
+  }
+
+  // Finished this day -> move to the next day.
+  session.dayIndex += 1;
+  session.exIndex = 0;
+  if (session.dayIndex < session.plan.days.length) {
+    return `That's ${day.name} done - great job! On to the next day. ` + presentExercise(session);
+  }
+
+  // Finished the whole plan.
+  session.phase = PHASE.DONE;
+  return "That's your whole week complete - awesome work! " + recoveryLine() +
+         " Want to run through the plan again? (yes / no)";
+}
+
+// Replace the current exercise with an alternative for the same muscle group.
+function swapCurrentExercise(session) {
+  const day = session.plan.days[session.dayIndex];
+  const ex = day.exercises[session.exIndex];
+  const alt = findAlternative(session.profile.equipment, ex.muscle, ex.name);
+
+  if (!alt) {
+    return "Let's skip that one to stay safe. " + advanceExercise(session);
+  }
+
+  // Swap in the alternative and re-present it.
+  ex.name = alt;
+  return `Got it - let's swap that for ${alt}, which should be easier on you. ` +
+         `${alt}, ${ex.sets} sets x ${ex.reps} reps. Reply 'yes' when done.`;
+}
+
+// Pick one recovery tip to share at the end.
+function recoveryLine() {
+  const tips = getRecoveryTips();
+  return tips[Math.floor(Math.random() * tips.length)];
+}
+
+module.exports = { createSession, getGreeting, handleMessage };
