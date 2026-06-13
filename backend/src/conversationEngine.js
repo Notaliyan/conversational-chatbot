@@ -59,6 +59,12 @@ function handleMessage(session, text) {
     return "I didn't catch anything - please type a message so I can help.";
   }
 
+  // Let the user restart the whole conversation at any time by saying so.
+  if (spotIntent(text, { restart: ['start over', 'start again', 'restart', 'reset', 'begin again'] })) {
+    Object.assign(session, createSession());
+    return "No problem - let's start fresh!\n\n" + conversation.greeting;
+  }
+
   if (session.phase === PHASE.COLLECTING) return handleCollecting(session, text);
   if (session.phase === PHASE.WALKTHROUGH) return handleWalkthrough(session, text);
   return handleDone(session, text);
