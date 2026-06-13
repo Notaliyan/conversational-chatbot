@@ -53,6 +53,12 @@ function softFallback(session) {
  * bot's reply string. socketHandler.js calls this for every user message.
  */
 function handleMessage(session, text) {
+  // Ignore empty or whitespace-only input: ask the user to type something,
+  // without counting it as a failed attempt (so it won't trigger a fallback).
+  if (!text || text.trim() === '') {
+    return "I didn't catch anything - please type a message so I can help.";
+  }
+
   if (session.phase === PHASE.COLLECTING) return handleCollecting(session, text);
   if (session.phase === PHASE.WALKTHROUGH) return handleWalkthrough(session, text);
   return handleDone(session, text);
