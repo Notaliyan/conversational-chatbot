@@ -1,0 +1,65 @@
+{
+  "_comment": "All conversation content lives here. Add or edit steps/keywords/fallbacks WITHOUT changing code. Each step asks one question and maps the user's reply to a value using keyword spotting.",
+
+  "greeting": "Hi! I'm GymMate, your personal workout planner. I'll ask you a few quick questions and build a weekly plan for you. Let's start: what's your main goal - lose weight, build muscle, or stay fit?",
+
+  "fallbacks": {
+    "maxRetries": 3,
+    "soft": [
+      "Sorry, I didn't quite catch that. Could you rephrase?",
+      "Hmm, I'm not sure I understood. Can you say that a different way?",
+      "I didn't get that one. Mind rewording it for me?"
+    ],
+    "hard": "I'm having trouble following our chat, so let's start fresh. I'll reset everything and we can begin again."
+  },
+
+  "steps": [
+    {
+      "id": "goal",
+      "question": "What's your main goal - lose weight, build muscle, or stay fit?",
+      "intents": {
+        "weight_loss": ["lose", "weight", "fat", "slim", "lean", "cut", "shred"],
+        "muscle_gain": ["muscle", "build", "bulk", "strength", "strong", "gain", "mass"],
+        "stay_fit": ["fit", "healthy", "maintain", "tone", "general", "active"]
+      }
+    },
+    {
+      "id": "experience",
+      "question": "How would you describe your experience - beginner, intermediate, or advanced?",
+      "intents": {
+        "beginner": ["beginner", "new", "never", "starting", "novice", "first"],
+        "intermediate": ["intermediate", "some", "okay", "average", "moderate"],
+        "advanced": ["advanced", "experienced", "expert", "years", "pro"]
+      }
+    },
+    {
+      "id": "equipment",
+      "question": "What equipment can you use - a full gym, dumbbells only, or just bodyweight?",
+      "intents": {
+        "gym": ["gym", "machine", "machines", "barbell", "full", "everything", "cable"],
+        "dumbbells": ["dumbbell", "dumbbells", "weights", "home weights", "kettlebell"],
+        "bodyweight": ["bodyweight", "body weight", "none", "nothing", "no equipment", "home"]
+      }
+    },
+    {
+      "id": "days",
+      "question": "How many days per week can you train - 2, 3, 4, or 5?",
+      "intents": {
+        "2": ["2", "two", "twice"],
+        "3": ["3", "three"],
+        "4": ["4", "four"],
+        "5": ["5", "five"]
+      }
+    }
+  ],
+
+  "followup": {
+    "_comment": "Used after the plan is built, while walking the user through each exercise.",
+    "intents": {
+      "affirm": ["yes", "yeah", "yep", "sure", "ok", "okay", "ready", "done", "next", "got it", "go"],
+      "deny": ["no", "nope", "not", "stop", "later", "skip"],
+      "pain": ["hurt", "hurts", "pain", "sore", "injury", "injured", "ache"],
+      "progress": ["increase", "heavier", "more weight", "harder", "progress", "level up"]
+    }
+  }
+}
