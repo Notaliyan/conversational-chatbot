@@ -65,6 +65,14 @@ function handleMessage(session, text) {
     return "No problem - let's start fresh!\n\n" + conversation.greeting;
   }
 
+  // Let the user ask for help at any time to learn what the bot can do.
+  if (spotIntent(text, { help: ['help', 'what can you do', 'how does this work', 'commands'] })) {
+    return "I'm GymMate - I build you a weekly workout plan. Just answer my questions " +
+           "about your goal, experience, equipment, and training days. Anytime you can say " +
+           "'start over' to restart, 'skip' to skip an exercise, or tell me if something hurts " +
+           "and I'll swap it. Let's keep going!";
+  }
+
   if (session.phase === PHASE.COLLECTING) return handleCollecting(session, text);
   if (session.phase === PHASE.WALKTHROUGH) return handleWalkthrough(session, text);
   return handleDone(session, text);
