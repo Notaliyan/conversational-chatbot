@@ -142,6 +142,11 @@ function handleWalkthrough(session, text) {
     return "Nice - to progress, add a little weight or 1-2 reps next time while keeping good form. Ready for the next exercise?";
   }
 
+  // "skip" moves past the current exercise without ending the whole session.
+  if (spotIntent(text, { skip: ['skip', 'pass', 'move on', 'next one'] })) {
+    return "No problem, skipping that one. " + advanceExercise(session);
+  }
+
   // "yes / next / done" advances to the next exercise.
   if (spotIntent(text, { affirm: followup.affirm })) {
     return advanceExercise(session);
