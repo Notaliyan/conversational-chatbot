@@ -65,6 +65,14 @@ function handleMessage(session, text) {
     return "No problem - let's start fresh!\n\n" + conversation.greeting;
   }
 
+  // Let the user ask for help at any time to learn what the bot can do.
+  if (spotIntent(text, { help: ['help', 'what can you do', 'how does this work', 'commands'] })) {
+    return "I'm GymMate - I build you a weekly workout plan. Just answer my questions " +
+           "about your goal, experience, equipment, and training days. Anytime you can say " +
+           "'start over' to restart, 'skip' to skip an exercise, or tell me if something hurts " +
+           "and I'll swap it. Let's keep going!";
+  }
+
   if (session.phase === PHASE.COLLECTING) return handleCollecting(session, text);
   if (session.phase === PHASE.WALKTHROUGH) return handleWalkthrough(session, text);
   return handleDone(session, text);
@@ -104,12 +112,24 @@ function handleCollecting(session, text) {
     return conversation.steps[session.stepIndex].question;
   }
 
-  // All questions answered -> build the plan and move into the walkthrough.
+  // All questions answered -> recap, build the plan, and move into the walkthrough.
   session.plan = buildPlan(session.profile);
   session.phase = PHASE.WALKTHROUGH;
   session.dayIndex = 0;
   session.exIndex = 0;
-  return summarizePlan(session.plan) + '\n\n' + presentExercise(session);
+  return recapProfile(session.profile) + '\n\n' +
+         summarizePlan(session.plan) + '\n\n' + presentExercise(session);
+}
+
+/**
+ * Recap the answers the user gave, so they can see what the plan is based on.
+ * @param {object} profile the collected answers
+ * @returns {string} a one-line summary of the profile
+ */
+function recapProfile(profile) {
+  const goal = profile.goal.replace('_', ' ');
+  return `Got it! Building a plan for - goal: ${goal}, experience: ${profile.experience}, ` +
+         `equipment: ${profile.equipment}, days/week: ${profile.days}.`;
 }
 
 /* ---------- Phase 2: walking through the plan exercise by exercise ---------- */
@@ -132,6 +152,11 @@ function handleWalkthrough(session, text) {
   // If the user wants to progress, give a quick progression tip.
   if (spotIntent(text, { progress: followup.progress })) {
     return "Nice - to progress, add a little weight or 1-2 reps next time while keeping good form. Ready for the next exercise?";
+  }
+
+  // "skip" moves past the current exercise without ending the whole session.
+  if (spotIntent(text, { skip: ['skip', 'pass', 'move on', 'next one'] })) {
+    return "No problem, skipping that one. " + advanceExercise(session);
   }
 
   // "yes / next / done" advances to the next exercise.
@@ -191,9 +216,31 @@ function summarizePlan(plan) {
 function presentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
-  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length}: ` +
+  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length} ` +
+         `(overall ${overallProgress(session)}): ` +
          `${ex.name}, ${ex.sets} sets x ${ex.reps} reps. ` +
          `Reply 'yes' when done, or tell me if something hurts.`;
+}
+
+/**
+ * Overall progress across the whole week as a "done/total" string,
+ * so the user can see how far through the plan they are.
+ * @param {object} session the user's conversation state
+ * @returns {string} e.g. "5/24"
+ */
+function overallProgress(session) {
+  let total = 0;
+  let done = 0;
+  session.plan.days.forEach((day, di) => {
+    day.exercises.forEach((ex, ei) => {
+      total += 1;
+      // Count exercises in earlier days, or earlier in the current day, as done.
+      if (di < session.dayIndex || (di === session.dayIndex && ei < session.exIndex)) {
+        done += 1;
+      }
+    });
+  });
+  return `${done}/${total}`;
 }
 
 /**
