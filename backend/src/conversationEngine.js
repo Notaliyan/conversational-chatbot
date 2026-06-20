@@ -112,12 +112,24 @@ function handleCollecting(session, text) {
     return conversation.steps[session.stepIndex].question;
   }
 
-  // All questions answered -> build the plan and move into the walkthrough.
+  // All questions answered -> recap, build the plan, and move into the walkthrough.
   session.plan = buildPlan(session.profile);
   session.phase = PHASE.WALKTHROUGH;
   session.dayIndex = 0;
   session.exIndex = 0;
-  return summarizePlan(session.plan) + '\n\n' + presentExercise(session);
+  return recapProfile(session.profile) + '\n\n' +
+         summarizePlan(session.plan) + '\n\n' + presentExercise(session);
+}
+
+/**
+ * Recap the answers the user gave, so they can see what the plan is based on.
+ * @param {object} profile the collected answers
+ * @returns {string} a one-line summary of the profile
+ */
+function recapProfile(profile) {
+  const goal = profile.goal.replace('_', ' ');
+  return `Got it! Building a plan for - goal: ${goal}, experience: ${profile.experience}, ` +
+         `equipment: ${profile.equipment}, days/week: ${profile.days}.`;
 }
 
 /* ---------- Phase 2: walking through the plan exercise by exercise ---------- */
