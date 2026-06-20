@@ -204,9 +204,31 @@ function summarizePlan(plan) {
 function presentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
-  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length}: ` +
+  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length} ` +
+         `(overall ${overallProgress(session)}): ` +
          `${ex.name}, ${ex.sets} sets x ${ex.reps} reps. ` +
          `Reply 'yes' when done, or tell me if something hurts.`;
+}
+
+/**
+ * Overall progress across the whole week as a "done/total" string,
+ * so the user can see how far through the plan they are.
+ * @param {object} session the user's conversation state
+ * @returns {string} e.g. "5/24"
+ */
+function overallProgress(session) {
+  let total = 0;
+  let done = 0;
+  session.plan.days.forEach((day, di) => {
+    day.exercises.forEach((ex, ei) => {
+      total += 1;
+      // Count exercises in earlier days, or earlier in the current day, as done.
+      if (di < session.dayIndex || (di === session.dayIndex && ei < session.exIndex)) {
+        done += 1;
+      }
+    });
+  });
+  return `${done}/${total}`;
 }
 
 /**
