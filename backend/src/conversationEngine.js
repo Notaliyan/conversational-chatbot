@@ -202,10 +202,21 @@ function handleDone(session, text) {
 
 /* ---------- Helpers ---------- */
 
-// One-line overview of the whole week.
+// One-line overview of the whole week, with an estimated time per day.
 function summarizePlan(plan) {
-  const lines = plan.days.map((d, i) => `Day ${i + 1} - ${d.name}: ${d.exercises.length} exercises`);
+  const lines = plan.days.map((d, i) =>
+    `Day ${i + 1} - ${d.name}: ${d.exercises.length} exercises (~${estimateDuration(d)} min)`);
   return "Here's your weekly plan:\n" + lines.join('\n');
+}
+
+/**
+ * Roughly estimate how long a training day takes: about 6 minutes per exercise
+ * (sets plus rest) plus a 5-minute warm-up.
+ * @param {object} day a day from the plan
+ * @returns {number} estimated minutes
+ */
+function estimateDuration(day) {
+  return day.exercises.length * 6 + 5;
 }
 
 /**
