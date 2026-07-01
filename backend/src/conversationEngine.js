@@ -216,7 +216,12 @@ function summarizePlan(plan) {
 function presentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
-  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length} ` +
+  // At the start of each day, remind the user to warm up first.
+  const warmup = session.exIndex === 0
+    ? "Warm up first: 5 minutes of light cardio and some dynamic stretches, then:\n"
+    : "";
+  return warmup +
+         `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length} ` +
          `(overall ${overallProgress(session)}): ` +
          `${ex.name}, ${ex.sets} sets x ${ex.reps} reps. ` +
          `Reply 'yes' when done, or tell me if something hurts.`;
