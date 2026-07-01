@@ -291,13 +291,18 @@ function advanceExercise(session) {
 function swapCurrentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
-  const alt = findAlternative(session.profile.equipment, ex.muscle, ex.name);
+
+  // Remember every exercise shown for this slot so we never suggest it again.
+  ex.tried = ex.tried || [ex.name];
+  const alt = findAlternative(session.profile.equipment, ex.muscle, ex.tried);
 
   if (!alt) {
-    return "Let's skip that one to stay safe. " + advanceExercise(session);
+    return "We've been through the alternatives for that muscle - let's skip it to stay safe. " +
+           advanceExercise(session);
   }
 
-  // Swap in the alternative and re-present it.
+  // Swap in the alternative, record it, and re-present it.
+  ex.tried.push(alt);
   ex.name = alt;
   return `Got it - let's swap that for ${alt}, which should be easier on you. ` +
          `${alt}, ${ex.sets} sets x ${ex.reps} reps. Reply 'yes' when done.`;

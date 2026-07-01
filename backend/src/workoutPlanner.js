@@ -55,13 +55,16 @@ function buildPlan(profile) {
 
 /**
  * Suggest an alternative exercise from the same muscle group (used when the
- * user reports pain on the current exercise).
- * @returns {string|null} a different exercise name, or null if none available
+ * user reports pain). Skips any names already tried, so we never repeat one.
+ * @param {string} equipment the user's equipment
+ * @param {string} muscle the muscle group to pick from
+ * @param {string[]} exclude names already shown/tried for this slot
+ * @returns {string|null} a new exercise name, or null if none are left
  */
-function findAlternative(equipment, muscle, currentName) {
+function findAlternative(equipment, muscle, exclude) {
   const pool = exerciseData.exercises[equipment] || exerciseData.exercises['bodyweight'];
   const options = pool[muscle] || [];
-  return options.find((name) => name !== currentName) || null;
+  return options.find((name) => !exclude.includes(name)) || null;
 }
 
 // Expose the recovery tips so the engine can suggest them at the end.
