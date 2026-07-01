@@ -271,7 +271,7 @@ function advanceExercise(session) {
 
   // Still more exercises in this day.
   if (session.exIndex < day.exercises.length) {
-    return "Good work! " + presentExercise(session);
+    return encouragement() + " " + presentExercise(session);
   }
 
   // Finished this day -> move to the next day.
@@ -312,6 +312,12 @@ function swapCurrentExercise(session) {
 function recoveryLine() {
   const tips = getRecoveryTips();
   return tips[Math.floor(Math.random() * tips.length)];
+}
+
+// A few encouragement lines so the bot varies its praise instead of repeating.
+const ENCOURAGEMENTS = ['Good work!', 'Nice one!', 'Well done!', 'Keep it up!', 'Great effort!'];
+function encouragement() {
+  return ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
 }
 
 module.exports = { createSession, getGreeting, handleMessage };
