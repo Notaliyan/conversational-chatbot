@@ -202,10 +202,21 @@ function handleDone(session, text) {
 
 /* ---------- Helpers ---------- */
 
-// One-line overview of the whole week.
+// One-line overview of the whole week, with an estimated time per day.
 function summarizePlan(plan) {
-  const lines = plan.days.map((d, i) => `Day ${i + 1} - ${d.name}: ${d.exercises.length} exercises`);
+  const lines = plan.days.map((d, i) =>
+    `Day ${i + 1} - ${d.name}: ${d.exercises.length} exercises (~${estimateDuration(d)} min)`);
   return "Here's your weekly plan:\n" + lines.join('\n');
+}
+
+/**
+ * Roughly estimate how long a training day takes: about 6 minutes per exercise
+ * (sets plus rest) plus a 5-minute warm-up.
+ * @param {object} day a day from the plan
+ * @returns {number} estimated minutes
+ */
+function estimateDuration(day) {
+  return day.exercises.length * 6 + 5;
 }
 
 /**
@@ -216,7 +227,12 @@ function summarizePlan(plan) {
 function presentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
-  return `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length} ` +
+  // At the start of each day, remind the user to warm up first.
+  const warmup = session.exIndex === 0
+    ? "Warm up first: 5 minutes of light cardio and some dynamic stretches, then:\n"
+    : "";
+  return warmup +
+         `${day.name} - exercise ${session.exIndex + 1}/${day.exercises.length} ` +
          `(overall ${overallProgress(session)}): ` +
          `${ex.name}, ${ex.sets} sets x ${ex.reps} reps. ` +
          `Reply 'yes' when done, or tell me if something hurts.`;
@@ -255,7 +271,7 @@ function advanceExercise(session) {
 
   // Still more exercises in this day.
   if (session.exIndex < day.exercises.length) {
-    return "Good work! " + presentExercise(session);
+    return encouragement() + " " + presentExercise(session);
   }
 
   // Finished this day -> move to the next day.
@@ -275,13 +291,18 @@ function advanceExercise(session) {
 function swapCurrentExercise(session) {
   const day = session.plan.days[session.dayIndex];
   const ex = day.exercises[session.exIndex];
-  const alt = findAlternative(session.profile.equipment, ex.muscle, ex.name);
+
+  // Remember every exercise shown for this slot so we never suggest it again.
+  ex.tried = ex.tried || [ex.name];
+  const alt = findAlternative(session.profile.equipment, ex.muscle, ex.tried);
 
   if (!alt) {
-    return "Let's skip that one to stay safe. " + advanceExercise(session);
+    return "We've been through the alternatives for that muscle - let's skip it to stay safe. " +
+           advanceExercise(session);
   }
 
-  // Swap in the alternative and re-present it.
+  // Swap in the alternative, record it, and re-present it.
+  ex.tried.push(alt);
   ex.name = alt;
   return `Got it - let's swap that for ${alt}, which should be easier on you. ` +
          `${alt}, ${ex.sets} sets x ${ex.reps} reps. Reply 'yes' when done.`;
@@ -291,6 +312,12 @@ function swapCurrentExercise(session) {
 function recoveryLine() {
   const tips = getRecoveryTips();
   return tips[Math.floor(Math.random() * tips.length)];
+}
+
+// A few encouragement lines so the bot varies its praise instead of repeating.
+const ENCOURAGEMENTS = ['Good work!', 'Nice one!', 'Well done!', 'Keep it up!', 'Great effort!'];
+function encouragement() {
+  return ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
 }
 
 module.exports = { createSession, getGreeting, handleMessage };
