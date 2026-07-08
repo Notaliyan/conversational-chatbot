@@ -96,7 +96,7 @@ npm start                     # full app now at http://localhost:5000
 3. Restart the backend.
 
 If the token is missing, the bot replies with a friendly "not configured"
-message instead of crashing. See `DEPLOY-BONUS.md` for deploying this engine.
+message instead of crashing. See `DEPLOY.md` for deploying this engine.
 
 ## 6. How to use GymMate
 

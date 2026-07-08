@@ -7,6 +7,10 @@ exercise — swapping moves if something hurts and suggesting recovery tips.
 
 This is the **Internet Technologies** group project (group *OnlyFriends*).
 
+> **This is the `bonus` branch** — Task 3: the GitHub Models API replaces
+> keyword spotting for intent detection. See the `main` branch for the Task 1
+> baseline.
+
 ---
 
 ## Features
@@ -75,7 +79,7 @@ gymmate/
 # 1. Backend
 cd backend
 npm install
-cp .env.example .env        # BOT_MODE=keyword by default
+cp .env.example .env        # BOT_MODE=github by default on this branch
 npm start                   # http://localhost:5000
 
 # 2. Frontend (separate terminal)

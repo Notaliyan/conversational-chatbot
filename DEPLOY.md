@@ -1,8 +1,10 @@
-# GymMate — Azure Deployment Guide (Task 2)
+# GymMate — Azure Deployment Guide (Task 3 bonus)
 
-GymMate deploys as a **single Node app**: the backend serves the built React
-frontend from `backend/public`, and Socket.IO runs on the same origin. Azure App
-Service gives you HTTPS automatically (satisfies the SSL/TLS requirement).
+This is the `bonus` branch: the GitHub Models engine replaces keyword spotting
+for intent detection, per Task 3. GymMate deploys as a **single Node app**: the
+backend serves the built React frontend from `backend/public`, and Socket.IO
+runs on the same origin. Azure App Service gives you HTTPS automatically
+(satisfies the SSL/TLS requirement).
 
 ---
 
@@ -32,7 +34,7 @@ This builds the frontend and copies it into `backend/public`. After this, the
 
 ### Create and deploy
 
-Pick a globally-unique app name (e.g. `gymmate-onlyfriends`).
+Pick a globally-unique app name (e.g. `gymmate-onlyfriends-bonus`).
 
 ```powershell
 # 1. Resource group
@@ -41,42 +43,47 @@ az group create --name gymmate-rg --location westeurope
 # 2. App Service plan (F1 = free tier)
 az appservice plan create --name gymmate-plan --resource-group gymmate-rg --sku F1 --is-linux
 
-# 3. Web app on Node 18
+# 3. Web app on Node 18+
 az webapp create `
   --resource-group gymmate-rg `
   --plan gymmate-plan `
-  --name gymmate-onlyfriends `
-  --runtime "NODE:18-lts"
+  --name gymmate-onlyfriends-bonus `
+  --runtime "NODE:22-lts"
 
 # 4. IMPORTANT: enable WebSockets (Socket.IO needs this)
-az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends --web-sockets-enabled true
+az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --web-sockets-enabled true
 
-# 5. Set the bot mode (keyword for Task 2)
-az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends --settings BOT_MODE=keyword
+# 5. Set the bot mode + GitHub Models token, and enable server-side npm install
+az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --settings BOT_MODE=github GITHUB_TOKEN=<your-token> SCM_DO_BUILD_DURING_DEPLOYMENT=true
 
 # 6. Tell App Service how to start the app
-az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends --startup-file "npm start"
+az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --startup-file "npm start"
 
 # 7. Deploy the backend folder (zip deploy)
 cd backend
 Compress-Archive -Path * -DestinationPath ../deploy.zip -Force
 cd ..
-az webapp deploy --resource-group gymmate-rg --name gymmate-onlyfriends --src-path deploy.zip --type zip
+az webapp deploy --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --src-path deploy.zip --type zip
 ```
 
 > Do **not** zip `node_modules` — App Service runs `npm install` for you (Oryx build).
-> If you prefer, exclude it: `Compress-Archive -Path server.js,package.json,public,src` etc.
+> Get a GitHub token with "models" access at https://github.com/settings/tokens — a
+> **fine-grained** token needs "Models" explicitly enabled under **Account
+> permissions** (not repository permissions), or the API will return 401.
+> Never commit the token; only set it as an App Setting.
 
 ### Verify
 
-Open `https://gymmate-onlyfriends.azurewebsites.net` — you should see the chat and
-get a greeting. If the greeting never appears, re-check **step 4 (WebSockets)**.
+Open `https://gymmate-onlyfriends-bonus.azurewebsites.net` — you should see the
+chat, get a greeting, and get a real reply (routed through GitHub Models) after
+your first message. If replies come back as "my workout brain is unavailable",
+re-check step 4 (WebSockets) and the token's Models permission.
 
 ### Finish the submission
 
 Put the live URL into `url.txt`:
 ```
-https://gymmate-onlyfriends.azurewebsites.net
+https://gymmate-onlyfriends-bonus.azurewebsites.net
 ```
 
 ---
@@ -84,8 +91,8 @@ https://gymmate-onlyfriends.azurewebsites.net
 ## C. Alternative: deploy from VS Code
 
 Install the **Azure App Service** extension → sign in → right-click the `backend`
-folder → *Deploy to Web App* → create new → Node 18. Then still run step 4
-(enable WebSockets) and step 5 (BOT_MODE) in the portal or CLI.
+folder → *Deploy to Web App* → create new → Node 18+. Then still run step 4
+(enable WebSockets) and step 5 (BOT_MODE + GITHUB_TOKEN) in the portal or CLI.
 
 ---
 
@@ -96,19 +103,3 @@ folder → *Deploy to Web App* → create new → Node 18. Then still run step 4
   ```powershell
   az group delete --name gymmate-rg --yes
   ```
-
----
-
-## E. Bonus (Task 3) deployment
-
-The `bonus` branch defaults to `BOT_MODE=github`, which calls the GitHub Models
-API over HTTPS — no local model, so it runs on App Service the same way as the
-keyword version. Deploy it as a **second, separate** Web App (e.g.
-`gymmate-onlyfriends-bonus`) using the same steps as section B, with:
-
-```powershell
-az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --settings BOT_MODE=github GITHUB_TOKEN=<your-token>
-```
-
-Get a token at https://github.com/settings/tokens with "models" access, and
-never commit it — only set it as an App Setting.
