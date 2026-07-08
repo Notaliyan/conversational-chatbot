@@ -1,9 +1,9 @@
 /*
  * Socket.IO handler - the bridge between the frontend and the bot brain.
  *
- * It chooses which engine to use based on the BOT_MODE environment variable:
- *   BOT_MODE=keyword  -> conversationEngine.js   (Task 1, keyword spotting)
- *   BOT_MODE=github   -> githubModelsEngine.js   (Task 3, GitHub Models API - deployable)
+ * Selects the engine via the BOT_MODE environment variable (default: keyword,
+ * Task 1's keyword-spotting state machine). See the `bonus` branch for the
+ * Task 3 GitHub Models engine.
  *
  * Every engine exposes the same functions, so the rest of this file doesn't care
  * which one is active. Each connected user gets their own session object so the
@@ -12,8 +12,7 @@
 
 // Map each mode to its engine module. Adding a new brain = one line here.
 const engines = {
-  keyword: './conversationEngine',
-  github: './githubModelsEngine'
+  keyword: './conversationEngine'
 };
 
 // Pick the engine once at startup based on configuration (default: keyword).

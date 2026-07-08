@@ -19,7 +19,7 @@ This is the **Internet Technologies** group project (group *OnlyFriends*).
 - **Export** the conversation as a `.json` file
 - **Reset** button to clear the chat and start over
 - Responsive, modern UI (mobile / tablet / desktop) built with Bootstrap 5
-- Two interchangeable bot engines, selected by one config value
+- Engine selected by one config value, so a new brain can be added without touching the rest of the app
 
 ## Tech stack
 
@@ -28,16 +28,16 @@ This is the **Internet Technologies** group project (group *OnlyFriends*).
 | Frontend | React (Vite) + Bootstrap 5 |
 | Transport| Socket.IO (WebSocket) |
 | Backend  | Node.js + Express + Socket.IO |
-| Bot brain| Keyword spotting (default) **or** GitHub Models LLM |
+| Bot brain| Keyword spotting *(Task 1)* |
 
-## Two bot engines
+## Bot engine
 
 Set `BOT_MODE` in `backend/.env`:
 
-- `keyword` — a keyword-spotting state machine. No AI, fully offline, deterministic. *(Task 1)*
-- `github` — an LLM via the [GitHub Models API](https://github.com/marketplace/models) (`gpt-4o-mini`). *(Task 3 bonus)*
+- `keyword` — a keyword-spotting state machine. No AI, fully offline, deterministic. *(Task 1, the only engine on this branch)*
 
-Both engines share the same interface, so switching is a one-line change.
+See the `bonus` branch for the Task 3 variant, which swaps this for an LLM via
+the GitHub Models API behind the same interface.
 
 ## Extensibility
 
@@ -57,7 +57,6 @@ gymmate/
 │       ├── conversationEngine.js  # keyword brain (state machine + fallbacks)
 │       ├── keywordSpotter.js      # text -> intent via config keywords
 │       ├── workoutPlanner.js      # builds the weekly plan
-│       ├── githubModelsEngine.js  # GitHub Models LLM brain (bonus)
 │       └── config/                # conversation.json, exercises.json
 └── frontend/
     └── src/

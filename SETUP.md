@@ -12,7 +12,6 @@ application.
 |----------|---------|---------|
 | [Node.js](https://nodejs.org) | 18 or newer | runs both the backend and the frontend build |
 | npm | bundled with Node | installs dependencies |
-| GitHub Models token | — | **only** needed for the optional LLM engine (Task 3 bonus) |
 
 Verify Node is installed:
 
@@ -50,10 +49,8 @@ cp .env.example .env       # Windows: copy .env.example .env
 `.env` controls how the bot behaves:
 
 ```
-BOT_MODE=keyword           # keyword (offline, default) or github (GitHub Models)
+BOT_MODE=keyword           # the only engine on this branch (Task 1)
 PORT=5000
-GITHUB_TOKEN=              # only for BOT_MODE=github (Task 3 bonus)
-GITHUB_MODEL=gpt-4o-mini
 ```
 
 ## 4. Run the application
@@ -88,15 +85,11 @@ cd ../backend
 npm start                     # full app now at http://localhost:5000
 ```
 
-## 5. Optional: enable the AI engine (GitHub Models, Task 3 bonus)
+## 5. Task 3 bonus (GitHub Models)
 
-1. Get a GitHub token with "models" access at https://github.com/settings/tokens
-   (free with the GitHub Student Developer Pack).
-2. In `backend/.env` set `BOT_MODE=github` and `GITHUB_TOKEN=your_token`.
-3. Restart the backend.
-
-If the token is missing, the bot replies with a friendly "not configured"
-message instead of crashing. See `DEPLOY-BONUS.md` for deploying this engine.
+The GitHub Models engine (Task 3) is not part of this branch. Check out the
+`bonus` branch (`git checkout bonus`) for that engine and its own setup/deploy
+instructions.
 
 ## 6. How to use GymMate
 
@@ -117,5 +110,4 @@ message instead of crashing. See `DEPLOY-BONUS.md` for deploying this engine.
 | Problem | Fix |
 |---------|-----|
 | Frontend shows greeting but no replies | Make sure the backend is running on port 5000. |
-| "not configured" message | Set `GITHUB_TOKEN` in `.env`, or switch `BOT_MODE=keyword`. |
 | Port already in use | Change `PORT` in `.env` (and the dev URL if needed). |

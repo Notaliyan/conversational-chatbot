@@ -41,18 +41,18 @@ az group create --name gymmate-rg --location westeurope
 # 2. App Service plan (F1 = free tier)
 az appservice plan create --name gymmate-plan --resource-group gymmate-rg --sku F1 --is-linux
 
-# 3. Web app on Node 18
+# 3. Web app on Node 22
 az webapp create `
   --resource-group gymmate-rg `
   --plan gymmate-plan `
   --name gymmate-onlyfriends `
-  --runtime "NODE:18-lts"
+  --runtime "NODE:22-lts"
 
 # 4. IMPORTANT: enable WebSockets (Socket.IO needs this)
 az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends --web-sockets-enabled true
 
-# 5. Set the bot mode (keyword for Task 2)
-az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends --settings BOT_MODE=keyword
+# 5. Set the bot mode and enable server-side npm install
+az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends --settings BOT_MODE=keyword SCM_DO_BUILD_DURING_DEPLOYMENT=true
 
 # 6. Tell App Service how to start the app
 az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends --startup-file "npm start"
@@ -99,16 +99,9 @@ folder → *Deploy to Web App* → create new → Node 18. Then still run step 4
 
 ---
 
-## E. Bonus (Task 3) deployment
+## E. Bonus (Task 3)
 
-The `bonus` branch defaults to `BOT_MODE=github`, which calls the GitHub Models
-API over HTTPS — no local model, so it runs on App Service the same way as the
-keyword version. Deploy it as a **second, separate** Web App (e.g.
-`gymmate-onlyfriends-bonus`) using the same steps as section B, with:
-
-```powershell
-az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --settings BOT_MODE=github GITHUB_TOKEN=<your-token>
-```
-
-Get a token at https://github.com/settings/tokens with "models" access, and
-never commit it — only set it as an App Setting.
+The GitHub Models bonus engine, and its own deployment guide, live on the
+`bonus` branch (`git checkout bonus`) and deploy as a separate app, per the
+project's submission rules ("deploy the solution of Task 3 instead of, not in
+addition to, Task 1").
