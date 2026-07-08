@@ -1,0 +1,13 @@
+# Dependencies (re-created by `npm install` - excluded per submission rules)
+node_modules/
+
+# Generated build output (recreated by build-prod.ps1 before deploy)
+build/
+dist/
+backend/public/
+
+# Secrets / local config
+.env
+
+# Logs
+*.log
