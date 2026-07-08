@@ -1,0 +1,64 @@
+{
+  "_comment": "Exercise database + weekly splits. Add new equipment types, muscle groups, exercises, or splits here WITHOUT changing code.",
+
+  "splits": {
+    "_comment": "Which training days to use for a given number of days/week. Each day focuses on one or more muscle groups.",
+    "2": [
+      { "name": "Full Body A", "focus": ["legs", "push"] },
+      { "name": "Full Body B", "focus": ["pull", "core"] }
+    ],
+    "3": [
+      { "name": "Push Day", "focus": ["push"] },
+      { "name": "Pull Day", "focus": ["pull"] },
+      { "name": "Leg Day", "focus": ["legs"] }
+    ],
+    "4": [
+      { "name": "Upper Body", "focus": ["push", "pull"] },
+      { "name": "Lower Body", "focus": ["legs"] },
+      { "name": "Push Day", "focus": ["push"] },
+      { "name": "Pull Day", "focus": ["pull"] }
+    ],
+    "5": [
+      { "name": "Push Day", "focus": ["push"] },
+      { "name": "Pull Day", "focus": ["pull"] },
+      { "name": "Leg Day", "focus": ["legs"] },
+      { "name": "Upper Body", "focus": ["push", "pull"] },
+      { "name": "Core & Conditioning", "focus": ["core"] }
+    ]
+  },
+
+  "repScheme": {
+    "_comment": "Sets and reps depend on the user's goal.",
+    "weight_loss": { "sets": 3, "reps": "12-15" },
+    "muscle_gain": { "sets": 4, "reps": "8-10" },
+    "stay_fit":    { "sets": 3, "reps": "10-12" }
+  },
+
+  "exercises": {
+    "gym": {
+      "push": ["Barbell Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown"],
+      "pull": ["Lat Pulldown", "Seated Cable Row", "Barbell Row", "Face Pull"],
+      "legs": ["Barbell Squat", "Leg Press", "Romanian Deadlift", "Leg Curl"],
+      "core": ["Cable Crunch", "Hanging Leg Raise", "Plank", "Russian Twist"]
+    },
+    "dumbbells": {
+      "push": ["Dumbbell Bench Press", "Dumbbell Shoulder Press", "Dumbbell Fly", "Overhead Triceps Extension"],
+      "pull": ["One-Arm Dumbbell Row", "Dumbbell Pullover", "Dumbbell Shrug", "Dumbbell Curl"],
+      "legs": ["Goblet Squat", "Dumbbell Lunge", "Dumbbell Romanian Deadlift", "Calf Raise"],
+      "core": ["Weighted Crunch", "Side Plank", "Plank", "Russian Twist"]
+    },
+    "bodyweight": {
+      "push": ["Push-Up", "Pike Push-Up", "Dips", "Diamond Push-Up"],
+      "pull": ["Pull-Up", "Inverted Row", "Superman", "Towel Row"],
+      "legs": ["Bodyweight Squat", "Walking Lunge", "Glute Bridge", "Calf Raise"],
+      "core": ["Crunch", "Mountain Climber", "Plank", "Leg Raise"]
+    }
+  },
+
+  "recovery": [
+    "Take at least one full rest day between training days.",
+    "Aim for 7-9 hours of sleep - that's when muscle actually grows.",
+    "Drink water and get some protein within an hour after training.",
+    "Light stretching or a short walk on rest days helps recovery."
+  ]
+}
