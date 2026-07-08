@@ -99,8 +99,16 @@ folder → *Deploy to Web App* → create new → Node 18. Then still run step 4
 
 ---
 
-## E. Bonus (Task 3) deployment — important note
+## E. Bonus (Task 3) deployment
 
-The bonus branch uses a **local Ollama LLM**, which **cannot run on App Service**
-(no persistent GPU, the model is several GB). See `DEPLOY-BONUS.md` for the
-realistic options if you deploy the bonus.
+The `bonus` branch defaults to `BOT_MODE=github`, which calls the GitHub Models
+API over HTTPS — no local model, so it runs on App Service the same way as the
+keyword version. Deploy it as a **second, separate** Web App (e.g.
+`gymmate-onlyfriends-bonus`) using the same steps as section B, with:
+
+```powershell
+az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends-bonus --settings BOT_MODE=github GITHUB_TOKEN=<your-token>
+```
+
+Get a token at https://github.com/settings/tokens with "models" access, and
+never commit it — only set it as an App Setting.
