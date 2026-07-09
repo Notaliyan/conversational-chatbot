@@ -1,9 +1,3 @@
-/*
- * App component - the top-level container.
- * It owns the conversation state and connects the UI to the backend over
- * Socket.IO. Child components (header, list, input) are kept "dumb" and just
- * receive data and callbacks from here.
- */
 import React, { useState, useEffect } from 'react';
 import socket from './services/socket.js';
 import ChatHeader from './components/ChatHeader.jsx';
