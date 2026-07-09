@@ -1,8 +1,3 @@
-/*
- * MessageList component.
- * Renders all messages in a scrollable, list-like area and automatically
- * scrolls to the newest message whenever the list changes.
- */
 import React, { useEffect, useRef } from 'react';
 import Message from './Message.jsx';
 
