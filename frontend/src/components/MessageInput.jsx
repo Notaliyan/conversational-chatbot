@@ -1,8 +1,3 @@
-/*
- * MessageInput component.
- * A text box plus a Send button. It keeps its own local input state and calls
- * the onSend prop (provided by App.jsx) when the user submits.
- */
 import React, { useState } from 'react';
 
 function MessageInput({ onSend }) {
@@ -31,5 +26,4 @@ function MessageInput({ onSend }) {
     </form>
   );
 }
-
 export default MessageInput;
