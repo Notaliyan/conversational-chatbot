@@ -1,107 +1,81 @@
-# GymMate — Azure Deployment Guide (Task 2)
+# GymMate - Deploying to Azure (Task 2)
 
-GymMate deploys as a **single Node app**: the backend serves the built React
-frontend from `backend/public`, and Socket.IO runs on the same origin. Azure App
-Service gives you HTTPS automatically (satisfies the SSL/TLS requirement).
+GymMate runs as one Node app: the backend serves the built frontend itself,
+and Socket.IO runs on the same port. Azure gives HTTPS automatically, which
+covers the SSL/TLS requirement without any extra setup.
 
----
+## First, build it
 
-## A. Prepare the build (do this first, every time)
-
-From the `gymmate` folder:
+From the project root:
 
 ```powershell
 ./build-prod.ps1
 ```
 
-This builds the frontend and copies it into `backend/public`. After this, the
-`backend` folder is a complete, deployable app.
+This builds the frontend and drops it into `backend/public`, so `backend`
+alone is now the whole deployable app.
 
----
+## Deploying to Azure App Service
 
-## B. Deploy to Azure App Service (preferred)
+One-time setup:
 
-### One-time setup
+1. Sign up for Azure for Students (azure.microsoft.com/free/students), $100
+   credit, no card needed.
+2. Install the Azure CLI (aka.ms/installazurecli).
+3. `az login`
 
-1. **Enroll** in *Azure for Students* (https://azure.microsoft.com/free/students) — gives $100 credit, no card.
-2. **Install the Azure CLI**: https://aka.ms/installazurecli
-3. **Log in:**
-   ```powershell
-   az login
-   ```
-
-### Create and deploy
-
-Pick a globally-unique app name (e.g. `gymmate-onlyfriends`).
+Pick a name that isn't taken yet (we used `gymmate-onlyfriends`):
 
 ```powershell
-# 1. Resource group
 az group create --name gymmate-rg --location westeurope
 
-# 2. App Service plan (F1 = free tier)
 az appservice plan create --name gymmate-plan --resource-group gymmate-rg --sku F1 --is-linux
 
-# 3. Web app on Node 22
-az webapp create `
-  --resource-group gymmate-rg `
-  --plan gymmate-plan `
-  --name gymmate-onlyfriends `
-  --runtime "NODE:22-lts"
+az webapp create --resource-group gymmate-rg --plan gymmate-plan --name gymmate-onlyfriends --runtime "NODE:22-lts"
 
-# 4. IMPORTANT: enable WebSockets (Socket.IO needs this)
+# this one matters, Socket.IO won't connect without it
 az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends --web-sockets-enabled true
 
-# 5. Set the bot mode and enable server-side npm install
 az webapp config appsettings set --resource-group gymmate-rg --name gymmate-onlyfriends --settings BOT_MODE=keyword SCM_DO_BUILD_DURING_DEPLOYMENT=true
 
-# 6. Tell App Service how to start the app
 az webapp config set --resource-group gymmate-rg --name gymmate-onlyfriends --startup-file "npm start"
 
-# 7. Deploy the backend folder (zip deploy)
 cd backend
 Compress-Archive -Path * -DestinationPath ../deploy.zip -Force
 cd ..
 az webapp deploy --resource-group gymmate-rg --name gymmate-onlyfriends --src-path deploy.zip --type zip
 ```
 
-> Do **not** zip `node_modules` — App Service runs `npm install` for you (Oryx build).
-> If you prefer, exclude it: `Compress-Archive -Path server.js,package.json,public,src` etc.
+Don't zip up `node_modules`, Azure runs `npm install` for you during
+deployment (that's what `SCM_DO_BUILD_DURING_DEPLOYMENT` is for).
 
-### Verify
+Once it's up, open `https://gymmate-onlyfriends.azurewebsites.net`, you
+should get the greeting right away. If nothing happens, double-check the
+WebSockets step above, that's the one that's easy to miss.
 
-Open `https://gymmate-onlyfriends.azurewebsites.net` — you should see the chat and
-get a greeting. If the greeting never appears, re-check **step 4 (WebSockets)**.
+Put the URL in `url.txt`:
 
-### Finish the submission
-
-Put the live URL into `url.txt`:
 ```
 https://gymmate-onlyfriends.azurewebsites.net
 ```
 
----
+## Or just use VS Code
 
-## C. Alternative: deploy from VS Code
+Install the Azure App Service extension, sign in, right-click the `backend`
+folder, Deploy to Web App, pick Node 22. You'll still need to turn on
+WebSockets and set `BOT_MODE` afterwards through the portal or CLI.
 
-Install the **Azure App Service** extension → sign in → right-click the `backend`
-folder → *Deploy to Web App* → create new → Node 18. Then still run step 4
-(enable WebSockets) and step 5 (BOT_MODE) in the portal or CLI.
+## Cleaning up
 
----
+The free F1 tier doesn't cost anything, so there's no rush, but once
+everything's graded:
 
-## D. Cost & cleanup
+```powershell
+az group delete --name gymmate-rg --yes
+```
 
-- The **F1 free tier** costs nothing and is enough for this project.
-- When you're done being graded, delete everything to save credit:
-  ```powershell
-  az group delete --name gymmate-rg --yes
-  ```
+## About the bonus
 
----
-
-## E. Bonus (Task 3)
-
-The GitHub Models bonus engine, and its own deployment guide, live on the
-`bonus` branch (`git checkout bonus`) and deploy as a separate app, per the
-project's submission rules ("deploy the solution of Task 3 instead of, not in
-addition to, Task 1").
+The GitHub Models engine, and its own deployment notes, live on the `bonus`
+branch and deploy as a separate app - the rules say to deploy Task 3 instead
+of Task 1, not alongside it.

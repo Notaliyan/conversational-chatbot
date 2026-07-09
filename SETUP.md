@@ -1,113 +1,109 @@
-# GymMate — Offline Setup Manual
+# GymMate - Setup Manual
 
-This manual explains how to install and run GymMate **without an internet
-connection** (after the one-time downloads described below), and how to use the
-application.
+How to get GymMate running on your own machine, including fully offline once
+the one-time downloads below are done.
 
----
+## What you need
 
-## 1. Prerequisites (download these once, while online)
+Just Node.js (18 or newer) and npm, which comes bundled with it. Grab it from
+nodejs.org if you don't already have it.
 
-| Software | Version | Purpose |
-|----------|---------|---------|
-| [Node.js](https://nodejs.org) | 18 or newer | runs both the backend and the frontend build |
-| npm | bundled with Node | installs dependencies |
-
-Verify Node is installed:
+Check you've got it:
 
 ```bash
 node --version
 npm --version
 ```
 
-## 2. Install dependencies (needs internet once)
+## Installing
 
-`npm install` downloads packages into a local `node_modules` folder. Run it once
-per folder while online; afterwards the app runs fully offline.
+This part needs internet, it's downloading packages into a local
+`node_modules` folder in each of `backend` and `frontend`.
 
 ```bash
-# Backend
 cd backend
 npm install
 
-# Frontend
 cd ../frontend
 npm install
 ```
 
-> The downloaded `node_modules` folders make the app self-contained. They are
-> intentionally **excluded** from the git submission (see the rules) — re-run
-> `npm install` on a fresh checkout.
+After this you don't need internet anymore. We didn't commit `node_modules`
+to the repo (that's one of the submission rules), so run this once on any
+fresh checkout.
 
-## 3. Configure the backend
+## Setting up the backend
 
 ```bash
 cd backend
-cp .env.example .env       # Windows: copy .env.example .env
+cp .env.example .env      # Windows: copy .env.example .env
 ```
 
-`.env` controls how the bot behaves:
+Open `.env`, you'll see:
 
 ```
-BOT_MODE=keyword           # the only engine on this branch (Task 1)
+BOT_MODE=keyword
 PORT=5000
 ```
 
-## 4. Run the application
+Leave it as is, `keyword` is the only engine on this branch.
 
-Open **two terminals**.
+## Running it
 
-**Terminal 1 — backend:**
+Open two terminals.
+
+**Terminal 1, backend:**
+
 ```bash
 cd backend
 npm start
-# -> "GymMate backend running on port 5000 (BOT_MODE=keyword)"
 ```
 
-**Terminal 2 — frontend (development):**
+You should see `GymMate backend running on port 5000 (BOT_MODE=keyword)`.
+
+**Terminal 2, frontend:**
+
 ```bash
 cd frontend
 npm run dev
-# -> open http://localhost:3000
 ```
 
-### Production / single-server mode (optional)
+Go to http://localhost:3000.
 
-To serve everything from the backend on one port:
+### Running it as one app instead of two
 
 ```bash
 cd frontend
-npm run build                 # creates frontend/build
-# copy the build into the backend's public folder:
-#   Windows:  xcopy /E /I build ..\backend\public
-#   macOS/Linux: cp -r build/* ../backend/public/
-cd ../backend
-npm start                     # full app now at http://localhost:5000
+npm run build
 ```
 
-## 5. Task 3 bonus (GitHub Models)
+Then copy the `build` folder into `backend/public`:
 
-The GitHub Models engine (Task 3) is not part of this branch. Check out the
-`bonus` branch (`git checkout bonus`) for that engine and its own setup/deploy
-instructions.
+- Windows: `xcopy /E /I build ..\backend\public`
+- macOS/Linux: `cp -r build/* ../backend/public/`
 
-## 6. How to use GymMate
+Now just run `npm start` from `backend`, everything's on port 5000.
 
-1. The bot greets you and asks for your **goal**.
-2. Answer its questions (goal → experience → equipment → days). You can type
-   naturally — e.g. *"I want to lose some weight"* — keyword spotting figures out
-   your intent.
-3. It builds a weekly plan and walks you through each exercise.
-   - Reply **"yes"** / **"next"** to move on.
-   - Say something **hurts** (e.g. *"my knee hurts"*) and it swaps in a safer move.
-   - Ask to **progress** for a tip on adding weight/reps.
-4. **Export** — click *Export* in the header to download the chat as
-   `gymmate-conversation.json` (sender, text, and timestamp for each message).
-5. **Reset** — click *Reset* to clear the chat and start a fresh conversation.
+## About the bonus task
 
-## 7. Troubleshooting
+The GitHub Models version (Task 3) isn't on this branch at all. Switch to
+`bonus` (`git checkout bonus`) for that one, it has its own setup notes.
+
+## Actually using the bot
+
+1. It opens by asking about your goal.
+2. Answer normally, e.g. "I want to build some muscle" - you don't need to
+   hit an exact keyword.
+3. After the 4th question it builds you a plan and starts walking through it.
+   Say "yes" to move to the next exercise, tell it if something "hurts" and
+   it swaps the move, or ask for a "progress" tip.
+4. Hit **Export** in the header any time to save the conversation as a
+   `.json` file.
+5. Hit **Reset** to clear it and start over.
+
+## If something's not working
 
 | Problem | Fix |
-|---------|-----|
-| Frontend shows greeting but no replies | Make sure the backend is running on port 5000. |
-| Port already in use | Change `PORT` in `.env` (and the dev URL if needed). |
+|---|---|
+| Bot doesn't reply to anything | Make sure the backend terminal is actually running on port 5000 |
+| Port 5000 already taken | Change `PORT` in `.env` |
