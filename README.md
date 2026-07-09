@@ -94,7 +94,5 @@ Open http://localhost:3000 and start chatting.
 
 | Role | Member | Owns |
 |------|--------|------|
-| NLP / Intent | Syed Aliyan Faisal | Keyword Spotting, Extensibility |
-| Conversation Logic | Syed Ammar Faisal | Conversation Engine, Fallback |
-| Frontend Core | Hannan Asim Khan | React Components, Design & Layout |
-| Features / Integration | Muhammad Shoaib | Export, Reset, Socket.IO Integration |
+| Conversation Logic | Syed Ammar Faisal | Conversation Engine, Fallback, Backend/Socket.IO Integration |
+| NLP / Frontend | Syed Aliyan Faisal | Keyword Spotting, Extensibility, Design & Layout, React Components, Export, Reset |
