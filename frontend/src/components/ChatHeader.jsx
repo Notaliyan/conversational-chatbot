@@ -1,9 +1,3 @@
-/*
- * ChatHeader component.
- * Shows the app title and the two action buttons: Export (download chat as JSON)
- * and Reset (clear the conversation). The actual logic lives in App.jsx and is
- * passed down as props, keeping this component focused on presentation.
- */
 import React from 'react';
 
 function ChatHeader({ onExport, onReset }) {
