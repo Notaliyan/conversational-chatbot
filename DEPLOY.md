@@ -1,7 +1,7 @@
 # GymMate - Deploying to Azure (Task 2)
 
-> Want a **free** container host instead (Koyeb / Render / Fly.io)? See
-> [`DEPLOY-KOYEB.md`](DEPLOY-KOYEB.md) - it uses the root `Dockerfile` and
+> Want a **free** container host instead (Render / Fly.io)? See
+> [`DEPLOY-HOSTING.md`](DEPLOY-HOSTING.md) - it uses the root `Dockerfile` and
 > skips the `build-prod.ps1` step.
 
 GymMate runs as one Node app: the backend serves the built frontend itself,

@@ -11,3 +11,6 @@ backend/public/
 
 # Logs
 *.log
+
+# Private local planning note - never commit
+TODO.md
