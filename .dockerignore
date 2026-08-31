@@ -1,0 +1,13 @@
+# Keep the build context small and never ship secrets or local artifacts.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+*.log
+.git
+.gitignore
+frontend/build
+backend/public
+contributions.xlsx
+TODO.md
+build-prod.ps1

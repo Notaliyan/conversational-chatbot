@@ -1,13 +1,17 @@
 /*
  * Socket.IO client.
  * Creates a single shared connection to the backend that the whole app uses.
- * In development the React app and backend run on different ports, so we point
- * at the backend directly; in production they are served from the same origin.
+ *
+ * Where the backend lives depends on how the app is deployed:
+ *   - VITE_SOCKET_URL set  -> use it (frontend and backend on separate hosts)
+ *   - dev (`vite`)         -> backend runs on its own port locally
+ *   - otherwise            -> same origin (backend also serves this build)
  */
 import { io } from 'socket.io-client';
 
-// import.meta.env.DEV is true when running `vite` (development).
-const URL = import.meta.env.DEV ? 'http://localhost:5000' : '/';
+const URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (import.meta.env.DEV ? 'http://localhost:5000' : '/');
 
 const socket = io(URL, { autoConnect: true });
 
