@@ -1,89 +1,89 @@
 # GymMate — Free Hosting (Render)
 
-Deploys as **one container**: the Node backend serves the built React frontend
-from `backend/public` and runs Socket.IO on the same origin. HTTPS is provided
-by the host. The root `Dockerfile` does the whole build — you don't run
-`build-prod.ps1` for this.
+GymMate is deployed as **two Render services**:
 
-Default `BOT_MODE=keyword`: no API keys, no external services, fully functional.
+| Service | Type | URL | Notes |
+|---------|------|-----|-------|
+| `gymmatrew-frontend` | Static Site | https://gymmatrew-frontend.onrender.com | The link to share. Always on, on a CDN. |
+| `Gymmate-Backend` | Web Service (Docker) | https://gymmate-backend-n9xu.onrender.com | Socket.IO server. Free tier: sleeps after ~15 min idle. |
+
+Why split: a single free Web Service on Render drops offline in short bursts
+even under traffic (`x-render-routing: no-server`), which makes assets 404
+mid-load and the page render unstyled. A Static Site never does that, so the
+frontend is always up; only the first chat message after the backend has been
+idle waits ~50 s while it wakes. Socket.IO reconnects on its own.
+
+`BOT_MODE=keyword` (the default) needs no API keys or external services.
 
 ---
 
-## Deploy to Render
+## Backend — Web Service
 
-1. Push this branch to GitHub (merge to `main`, or deploy the branch directly).
-2. Sign in at <https://render.com> with GitHub.
-3. **Add new → Web Service →** connect the repo, authorize Render for it.
-4. Settings:
-   - **Name:** `gymmate` → served at `https://gymmate.onrender.com`
-   - **Language:** **Docker** (not Node — there is no root `package.json`;
-     the Dockerfile builds both halves)
-   - **Branch:** `main` (or `deploy/koyeb`)
+1. **New → Web Service →** connect this repo, authorize Render.
+2. Settings:
+   - **Name:** `gymmate-backend`
+   - **Language:** **Docker** (there is no root `package.json`; the root
+     `Dockerfile` builds the frontend and runs the backend)
+   - **Branch:** `main` (or `deploy/koyeb` until it's merged)
    - **Root Directory:** blank
    - **Instance Type:** **Free**
    - **Environment variables:** none
-5. **Deploy web service.** Build takes ~3–5 min; the log should end with
-   `GymMate backend running on port ...`.
+3. **Create Web Service.** Docker build ~30 s–4 min; the log ends with
+   `GymMate backend running on port ...`. Render injects `PORT`; `server.js`
+   already reads `process.env.PORT`.
+4. Copy the service URL — the frontend needs it below.
 
-Open the URL — you should see the chat and get a greeting. Render injects its
-own `PORT`; `server.js` already reads `process.env.PORT`, so no port config is
-needed.
-
-**Free tier caveat:** the service sleeps after ~15 min idle, so the first hit
-after a quiet spell takes ~50 s to wake. On Render's free tier the instance
-also drops offline in short bursts even under traffic (`x-render-routing:
-no-server`), which can make a static asset 404 mid-page-load and the page
-render unstyled. The split setup below avoids that.
-
-Put the live URL in `url.txt`.
+The Socket.IO server sends `cors: { origin: '*' }`, so a frontend on a
+different origin can connect.
 
 ---
 
-## Recommended: split frontend + backend (fixes the unstyled-page problem)
+## Frontend — Static Site
 
-Deploy the frontend as a **Render Static Site** (always on, on a CDN, never
-flaps) and keep the Web Service above as the Socket.IO backend only.
+1. **New → Static Site →** same repo.
+2. Settings:
+   - **Name:** anything free, e.g. `gymmate-frontend`
+   - **Branch:** `main` (or `deploy/koyeb`)
+   - **Build Command:** `npm install --prefix frontend && npm run build --prefix frontend`
+   - **Publish Directory:** `frontend/build`
+3. **Environment variable:**
+   - `VITE_SOCKET_URL` = the backend URL from above
+     (e.g. `https://gymmate-backend-n9xu.onrender.com`)
+   - `src/services/socket.js` bakes this into the build; with no value it
+     falls back to same-origin `/`.
+4. **Create Static Site.**
+5. **Redirects/Rewrites → Add:** Source `/*`, Destination `/index.html`,
+   Action **Rewrite** — so a reload on any path serves the SPA.
 
-**Backend:** the Web Service from the section above. Nothing to change — its
-Socket.IO server already sends `cors: { origin: '*' }`, so a different frontend
-origin can connect. Note its URL, e.g. `https://gymmate-0k0r.onrender.com`.
+**Changing `VITE_SOCKET_URL` later:** edit it, then **Manual Deploy → Clear
+build cache & deploy** — env vars are only read at build time.
 
-**Frontend static site:**
-
-1. **Add new → Static Site →** same repo, same branch.
-2. **Build Command:** `npm install --prefix frontend && npm run build --prefix frontend`
-3. **Publish Directory:** `frontend/build`
-4. **Environment variable:** `VITE_SOCKET_URL` = the backend URL from above
-   (baked into the build by `src/services/socket.js`).
-5. After the first deploy, add a rewrite so client routes resolve:
-   **Redirects/Rewrites → Add** → Source `/*`, Destination `/index.html`,
-   Action **Rewrite**.
-
-The static site URL (e.g. `https://gymmate.onrender.com`) is the one you share.
-The backend can still be slow to wake on its first hit, but Socket.IO
-reconnects on its own once it's up, and the page itself always loads.
+Put the Static Site URL in `url.txt`.
 
 ---
 
-## Same Dockerfile on other hosts
+## Alternative: one container (no split)
+
+The root `Dockerfile` also runs the whole app as a single service — the backend
+serves the built frontend from `backend/public` on the same origin. Deploy it as
+one **Web Service** (Docker, Free, no env vars) and skip the Static Site. Simpler,
+but subject to the free-tier flapping described above.
+
+```bash
+# local check, needs Docker
+docker build -t gymmate .
+docker run --rm -p 8000:8000 gymmate   # http://localhost:8000
+```
+
+---
+
+## Other hosts (same Dockerfile)
 
 | Host | Notes |
 |------|-------|
-| **Fly.io** | `fly launch --dockerfile Dockerfile` then `fly deploy`. Keeps a machine warm (no cold start); requires a card on file. Set `internal_port = 8000` in `fly.toml`. |
+| **Fly.io** | `fly launch --dockerfile Dockerfile` then `fly deploy`. Keeps the machine warm — no cold start — but needs a card on file. Set `internal_port = 8000` in `fly.toml`. |
 | **Railway** | New Project → Deploy from repo → uses the `Dockerfile`. ~$5 trial credit, then paid. |
-| **Azure App Service** | See [`DEPLOY.md`](DEPLOY.md) — different flow (zip deploy, no Docker). |
+| **Azure App Service** | See [`DEPLOY.md`](DEPLOY.md) — zip deploy, no Docker. |
 
-All read `process.env.PORT` if they inject one; `server.js` handles that.
-
-> Koyeb used to be the pick here, but it was acquired by Mistral and closed its
+> Koyeb used to be the pick here; it was acquired by Mistral and closed its
 > free self-serve tier.
-
----
-
-## Local check (optional, needs Docker)
-
-```bash
-docker build -t gymmate .
-docker run --rm -p 8000:8000 gymmate
-# open http://localhost:8000
-```
